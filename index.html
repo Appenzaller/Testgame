@@ -77,7 +77,7 @@ footer{color:var(--muted);font-size:.85rem;padding:0 clamp(1rem,4vw,2.5rem) 1rem
     <button class="btn" id="next" hidden>Next pair</button>
   </div>
 </main>
-<footer>One new puzzle every day (UTC). Figures are rounded approximations.</footer>
+<footer>One new puzzle every day (UTC). Figures are rounded approximations. Images: <a href="https://commons.wikimedia.org" style="color:inherit">Wikipedia / Wikimedia Commons</a>.</footer>
 <dialog id="dlg"><h2>Your past week</h2><div id="week"></div><p class="sum" id="sum"></p><button class="btn" id="close">Close</button></dialog>
 
 <script>
@@ -120,10 +120,25 @@ function buildPuzzle(cats) {
   return out;
 }
 
-function setPic(el, item, i) {
-  el.textContent = ""; 
-  if (item[2]) { const im = new Image(); im.alt = item[0]; im.loading = "lazy"; im.src = item[2]; im.onerror = () => { el.textContent = item[0][0]; }; el.appendChild(im); }
-  else el.textContent = item[0][0];
+async function wikiThumb(title) {         // Wikipedia page thumbnail (mostly Wikimedia Commons), cached locally
+  const k = "wib-img:" + title;
+  try { const c = localStorage.getItem(k); if (c) return c === "-" ? null : c; } catch (e) {}
+  try {
+    const r = await fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title.replace(/ /g, "_")));
+    const u = (await r.json()).thumbnail?.source || null;
+    try { localStorage.setItem(k, u || "-"); } catch (e) {}
+    return u;
+  } catch (e) { return null; }
+}
+
+async function setPic(el, item, cat) {
+  el.textContent = item[0][0]; el.dataset.k = item[0];   // letter placeholder until an image arrives
+  let src = item[2];
+  if (src && src.startsWith("wiki:")) src = await wikiThumb(src.slice(5));
+  else if (!src && cat.wikiImages) src = await wikiThumb(item[0]);
+  if (!src || el.dataset.k !== item[0]) return;          // no image, or the round has moved on
+  const im = new Image(); im.alt = item[0]; im.onload = () => { if (el.dataset.k === item[0]) el.replaceChildren(im); };
+  im.src = src;
 }
 
 function drawDots() {
@@ -140,7 +155,7 @@ function deal() {
   $("question").textContent = c.q;
   tiles.forEach((t, i) => {
     t.className = "tile"; t.disabled = false;
-    setPic(t.querySelector(".pic"), pair[i], i);
+    setPic(t.querySelector(".pic"), pair[i], c);
     t.querySelector(".name").textContent = pair[i][0];
     t.querySelector(".val").textContent = "?";
   });
