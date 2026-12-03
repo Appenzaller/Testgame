@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which is bigger? Daily</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6edf1;--surface:#f7fafb;--ink:#14283c;--muted:#4f6477;--a:#2f54d4;--b:#d99211;--ok:#1f8a5b;--no:#c8402f;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1c28;--surface:#18293a;--ink:#e6edf1;--muted:#9fb3c4;--a:#7d9bff;--b:#f2b134;--ok:#4cc38a;--no:#ff7a66;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;font-weight:500;line-height:1.4;display:flex;flex-direction:column;min-height:100dvh}
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem clamp(1rem,4vw,2.5rem)}
+header strong{font-weight:800;font-size:1.1rem}
+.tools{display:flex;gap:.5rem}
+.small{font:inherit;font-size:.85rem;font-weight:800;cursor:pointer;background:transparent;color:var(--ink);border:2px solid var(--ink);border-radius:6px;padding:.25rem .7rem}
+.btn{font:inherit;font-weight:800;cursor:pointer;background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:.7rem 1.4rem}
+.btn[hidden],.tiles[hidden]{display:none}
+button:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;gap:1.25rem;width:100%;max-width:62rem;margin:0 auto;padding:0 clamp(1rem,4vw,2.5rem) 2rem}
+.dots{display:flex;gap:.4rem;align-items:center;color:var(--muted)}
+.dots i{width:.9rem;height:.9rem;border-radius:50%;border:2px solid var(--muted)}
+.dots i.ok{background:var(--ok);border-color:var(--ok)}
+.dots i.no{background:var(--no);border-color:var(--no)}
+.dots i.cur{border-color:var(--ink)}
+.dots span{margin-left:.5rem;font-variant-numeric:tabular-nums}
+h1{margin:0;font-weight:800;font-size:clamp(1.6rem,4.5vw,2.8rem);line-height:1.1;letter-spacing:-.02em}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:640px){.tiles{grid-template-columns:1fr}}
+.tile{font:inherit;color:inherit;text-align:left;cursor:pointer;background:var(--surface);border:2px solid transparent;border-top:10px solid var(--c);border-radius:6px;padding:.75rem .75rem 1.1rem;display:flex;flex-direction:column;gap:.75rem;transition:transform .12s,border-color .2s}
+.tile:nth-child(1){--c:var(--a)}
+.tile:nth-child(2){--c:var(--b)}
+.tile:hover:not(:disabled){transform:translateY(-3px)}
+.tile:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.tile:disabled{cursor:default}
+.pic{height:clamp(7rem,22vw,11rem);border-radius:4px;overflow:hidden;display:grid;place-items:center;font-weight:800;font-size:3.5rem;color:var(--bg);background:linear-gradient(135deg,var(--c),var(--muted))}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.name,.val{padding:0 .5rem}
+.name{font-weight:800;font-size:clamp(1.3rem,3.4vw,2rem);line-height:1.1;letter-spacing:-.01em}
+.val{font-size:clamp(1.2rem,3vw,1.7rem);font-variant-numeric:tabular-nums;min-height:1.4em;color:var(--muted)}
+.tile.win{border-color:var(--ok)}
+.tile.lose{border-color:var(--no);opacity:.8}
+.tile.win .val{color:var(--ok);font-weight:800}
+.tile.lose .val{color:var(--no);font-weight:800}
+.status{min-height:3.2rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.status p{margin:0;font-size:1.15rem}
+dialog{background:var(--surface);color:var(--ink);border:0;border-radius:8px;padding:1.5rem;width:min(26rem,calc(100% - 2rem))}
+dialog::backdrop{background:rgba(10,20,30,.55)}
+dialog h2{margin:0 0 1rem;font-size:1.4rem;font-weight:800}
+.row{display:grid;grid-template-columns:3rem 1fr 2.2rem;align-items:center;gap:.6rem;margin:.4rem 0;font-variant-numeric:tabular-nums}
+.bar{height:.9rem;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--a)}
+.sum{color:var(--muted);margin:1rem 0}
+footer{color:var(--muted);font-size:.85rem;padding:0 clamp(1rem,4vw,2.5rem) 1rem;text-align:center}
+@media (prefers-reduced-motion:reduce){.tile{transition:none}.tile:hover:not(:disabled){transform:none}}
+</style>
+</head>
+<body>
+<header>
+  <strong>Which is bigger?</strong>
+  <div class="tools">
+    <button class="small" id="statsBtn">Past week</button>
+    <button class="small" id="shareBtn" aria-label="Share a link to this game">Share</button>
+  </div>
+</header>
+<main>
+  <div class="dots" id="dots"></div>
+  <h1 id="question">Loading…</h1>
+  <div class="tiles" id="tiles">
+    <button class="tile" id="t0"><div class="pic"></div><div class="name"></div><div class="val"></div></button>
+    <button class="tile" id="t1"><div class="pic"></div><div class="name"></div><div class="val"></div></button>
+  </div>
+  <div class="status">
+    <p id="msg" aria-live="polite"></p>
+    <button class="btn" id="next" hidden>Next pair</button>
+  </div>
+</main>
+<footer>One new puzzle every day (UTC). Figures are rounded approximations.</footer>
+<dialog id="dlg"><h2>Your past week</h2><div id="week"></div><p class="sum" id="sum"></p><button class="btn" id="close">Close</button></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const BANDS = [[2,5],[1.5,2],[1.25,1.5],[1.12,1.25],[1.03,1.12]]; // ratio ranges, easy to hard
+const STORE = "wib-daily-v1";
+const today = new Date().toISOString().slice(0,10);
+const tiles = [$("t0"), $("t1")];
+let puzzle, store, day, lock = false;
+
+const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {days:{}}; } catch (e) { return {days:{}}; } };
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) {} };
+const fmt = (v, c) => v.toLocaleString("en", {minimumFractionDigits:c.dec, maximumFractionDigits:c.dec});
+
+function rng(seed) {                       // same date -> same puzzle for everyone
+  let a = 0; for (const ch of seed) a = (a * 31 + ch.charCodeAt(0)) >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+function buildPuzzle(cats) {
+  const r = rng(today), used = new Set(), out = [];
+  BANDS.forEach(([lo, hi]) => {
+    const find = (lo, hi, skipUsed) => {
+      const list = [];
+      cats.forEach(c => { if (skipUsed && used.has(c.id)) return;
+        for (let i = 0; i < c.items.length; i++) for (let j = i + 1; j < c.items.length; j++) {
+          const q = Math.max(c.items[i][1], c.items[j][1]) / Math.min(c.items[i][1], c.items[j][1]);
+          if (q >= lo && q < hi) list.push([c, c.items[i], c.items[j]]);
+        } });
+      return list;
+    };
+    let list = find(lo, hi, true);
+    if (!list.length) list = find(lo, hi, false);
+    if (!list.length) list = find(1.01, 1000, false);
+    const [c, a, b] = list[Math.floor(r() * list.length)];
+    used.add(c.id);
+    out.push({c, pair: r() < .5 ? [a, b] : [b, a]});
+  });
+  return out;
+}
+
+function setPic(el, item, i) {
+  el.textContent = ""; 
+  if (item[2]) { const im = new Image(); im.alt = item[0]; im.loading = "lazy"; im.src = item[2]; im.onerror = () => { el.textContent = item[0][0]; }; el.appendChild(im); }
+  else el.textContent = item[0][0];
+}
+
+function drawDots() {
+  const res = day.results, n = res.length;
+  $("dots").innerHTML = BANDS.map((_, i) => `<i class="${i < n ? (res[i] ? "ok" : "no") : i === n ? "cur" : ""}"></i>`).join("") + `<span>${Math.min(n + 1, 5)} / 5</span>`;
+}
+
+function deal() {
+  lock = false;
+  const n = day.results.length;
+  if (n >= 5) return finish();
+  const {c, pair} = puzzle[n];
+  drawDots();
+  $("question").textContent = c.q;
+  tiles.forEach((t, i) => {
+    t.className = "tile"; t.disabled = false;
+    setPic(t.querySelector(".pic"), pair[i], i);
+    t.querySelector(".name").textContent = pair[i][0];
+    t.querySelector(".val").textContent = "?";
+  });
+  $("msg").textContent = "Pick the one you think is larger.";
+  $("next").hidden = true;
+}
+
+function countUp(el, to, c) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = fmt(to, c) + " " + c.unit; return; }
+  const t0 = performance.now();
+  (function step(now) { const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(to * e, c) + " " + c.unit; if (p < 1) requestAnimationFrame(step); })(t0);
+}
+
+function guess(i) {
+  if (lock) return; lock = true;
+  const n = day.results.length, {c, pair} = puzzle[n], ok = pair[i][1] > pair[1 - i][1];
+  day.results.push(ok ? 1 : 0); save(); drawDots();
+  tiles.forEach((t, k) => { t.disabled = true;
+    t.classList.add(pair[k][1] > pair[1 - k][1] ? "win" : "lose");
+    countUp(t.querySelector(".val"), pair[k][1], c); });
+  $("msg").textContent = ok ? "Correct." : "Not this time.";
+  $("next").textContent = day.results.length >= 5 ? "See results" : "Next pair";
+  $("next").hidden = false; $("next").focus();
+}
+
+function finish() {
+  const s = day.results.reduce((a, b) => a + b, 0);
+  $("tiles").hidden = true; $("next").hidden = true; drawDots();
+  $("question").textContent = `Today: ${s} / 5`;
+  $("msg").textContent = "Come back tomorrow for a new puzzle.";
+}
+
+function showWeek() {
+  let html = "", played = 0, total = 0;
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - i);
+    const k = d.toISOString().slice(0, 10), r = store.days[k], done = r && r.results.length >= 5;
+    const s = r ? r.results.reduce((a, b) => a + b, 0) : null;
+    if (done) { played++; total += s; }
+    html += `<div class="row"><span>${d.toLocaleDateString("en", {weekday:"short", timeZone:"UTC"})}</span><span class="bar"><b style="width:${r ? s * 20 : 0}%"></b></span><span>${r ? s : "–"}</span></div>`;
+  }
+  $("week").innerHTML = html;
+  $("sum").textContent = played ? `Finished ${played} of 7 days, average ${(total / played).toFixed(1)} / 5.` : "No finished days yet this week.";
+  $("dlg").showModal();
+}
+
+async function share() {
+  const url = location.href.split("#")[0], text = "Can you tell which is bigger? Today's 5 questions:";
+  try {
+    if (navigator.share) await navigator.share({title: "Which is bigger?", text, url});
+    else { await navigator.clipboard.writeText(url); $("msg").textContent = "Link copied."; }
+  } catch (e) {}
+}
+
+$("next").onclick = () => { if (day.results.length >= 5) { finish(); showWeek(); } else deal(); };
+$("statsBtn").onclick = showWeek; $("shareBtn").onclick = share; $("close").onclick = () => $("dlg").close();
+tiles.forEach((t, i) => t.onclick = () => guess(i));
+
+fetch("data.json").then(r => r.json()).then(d => {
+  store = load(); day = store.days[today] || (store.days[today] = {results: []});
+  puzzle = buildPuzzle(d.categories); deal();
+}).catch(() => { $("question").textContent = "Could not load data.json"; $("msg").textContent = "Serve this folder over http (for example: py -m http.server) instead of opening the file directly."; $("tiles").hidden = true; });
+</script>
+</body>
+</html>
